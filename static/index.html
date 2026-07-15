@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>생존맵</title>
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/static/css/style.css"
+    >
+</head>
+
+<body>
+    <header class="main-header">
+        <div class="header-content">
+            <div>
+                <p class="service-label">
+                    고물가 시대 생존 프로젝트
+                </p>
+
+                <h1>생존맵</h1>
+
+                <p class="service-description">
+                    내 예산 안에서 먹을 수 있는 식당만
+                    지도에서 찾아보세요.
+                </p>
+            </div>
+
+            <div class="header-badge">
+                AI MVP
+            </div>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <section class="ai-section">
+            <div class="ai-section-heading">
+                <div>
+                    <p class="section-label">
+                        GPT-5 mini 연동
+                    </p>
+
+                    <h2>AI 생존 식사 추천</h2>
+
+                    <p>
+                        먹고 싶은 조건을 문장으로 입력하면
+                        AI가 예산·지역·음식 종류·평점을 분석합니다.
+                    </p>
+                </div>
+
+                <span class="ai-badge">
+                    AI
+                </span>
+            </div>
+
+            <form id="ai-recommend-form">
+                <label
+                    class="ai-input-label"
+                    for="ai-message"
+                >
+                    어떤 식사를 찾고 있나요?
+                </label>
+
+                <div class="ai-input-grid">
+                    <textarea
+                        id="ai-message"
+                        name="ai-message"
+                        maxlength="300"
+                        rows="3"
+                        placeholder="예: 관악구에서 7천 원 이하이고 평점 4점 이상인 한식을 추천해주세요."
+                        required
+                    ></textarea>
+
+                    <button
+                        id="ai-recommend-button"
+                        class="ai-button"
+                        type="submit"
+                    >
+                        AI 추천 받기
+                    </button>
+                </div>
+            </form>
+
+            <p
+                id="ai-status"
+                class="ai-status"
+            >
+                자연어로 원하는 식사 조건을 입력해주세요.
+            </p>
+
+            <div
+                id="ai-condition-summary"
+                class="ai-condition-summary hidden"
+            ></div>
+        </section>
+
+        <section class="filter-section">
+            <form id="filter-form">
+                <div class="filter-grid">
+                    <label class="filter-field">
+                        <span>한 끼 최대 금액</span>
+
+                        <div class="price-input-wrapper">
+                            <input
+                                id="max-price"
+                                name="max-price"
+                                type="number"
+                                min="1"
+                                step="1"
+                                inputmode="numeric"
+                                value="7000"
+                                placeholder="예: 7000"
+                            >
+
+                            <span>원</span>
+                        </div>
+                    </label>
+
+                    <label class="filter-field">
+                        <span>음식 카테고리</span>
+
+                        <select
+                            id="category"
+                            name="category"
+                        >
+                            <option value="">
+                                전체 카테고리
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="filter-field">
+                        <span>지역</span>
+
+                        <select
+                            id="location"
+                            name="location"
+                        >
+                            <option value="">
+                                전체 지역
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="filter-field">
+                        <span>최소 평점</span>
+
+                        <select
+                            id="min-rating"
+                            name="min-rating"
+                        >
+                            <option value="">
+                                평점 전체
+                            </option>
+
+                            <option value="3">
+                                3.0점 이상
+                            </option>
+
+                            <option value="3.5">
+                                3.5점 이상
+                            </option>
+
+                            <option value="4">
+                                4.0점 이상
+                            </option>
+
+                            <option value="4.5">
+                                4.5점 이상
+                            </option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="filter-actions">
+                    <button
+                        class="primary-button"
+                        type="submit"
+                    >
+                        조건에 맞는 식당 찾기
+                    </button>
+
+                    <button
+                        id="reset-button"
+                        class="secondary-button"
+                        type="button"
+                    >
+                        조건 초기화
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="result-summary">
+            <div>
+                <strong id="result-count">0</strong>
+                <span>개의 식당을 표시하고 있습니다.</span>
+            </div>
+
+            <p id="status-message">
+                식당 데이터를 불러오는 중입니다.
+            </p>
+        </section>
+
+        <section class="content-grid">
+            <div class="map-panel">
+                <div id="map"></div>
+            </div>
+
+            <aside class="restaurant-panel">
+                <div class="panel-heading">
+                    <h2>검색 결과</h2>
+
+                    <p>
+                        식당을 선택하면 지도에서 위치를
+                        확인할 수 있습니다.
+                    </p>
+                </div>
+
+                <div id="restaurant-list"></div>
+            </aside>
+        </section>
+
+        <section
+            id="restaurant-detail"
+            class="detail-section hidden"
+        >
+            <div class="detail-heading">
+                <p>선택한 식당</p>
+
+                <h2 id="detail-name"></h2>
+            </div>
+
+            <div class="detail-grid">
+                <div>
+                    <span>대표 메뉴</span>
+                    <strong id="detail-menu"></strong>
+                </div>
+
+                <div>
+                    <span>가격</span>
+                    <strong id="detail-price"></strong>
+                </div>
+
+                <div>
+                    <span>카테고리</span>
+                    <strong id="detail-category"></strong>
+                </div>
+
+                <div>
+                    <span>평점</span>
+                    <strong id="detail-rating"></strong>
+                </div>
+            </div>
+
+            <p
+                id="detail-address"
+                class="detail-address"
+            ></p>
+
+            <p
+                id="detail-description"
+                class="detail-description"
+            ></p>
+        </section>
+
+        <section class="sample-notice">
+            <strong>안내</strong>
+
+            <p>
+                현재 표시되는 식당, 주소, 가격, 평점은
+                실제 정보가 아닌 토이프로젝트용 샘플 데이터입니다.
+            </p>
+        </section>
+    </main>
+
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    ></script>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/map.js"></script>
+</body>
+</html>

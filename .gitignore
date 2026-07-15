@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Python virtual environment
+.venv/
+venv/
+
+# SQLite database
+geojimap.db
+*.sqlite3
+
+# Uploaded files
+uploads/*
+!uploads/.gitkeep
+
+# Environment variables
+.env
+
+# Editor and operating system
+.vscode/
+.DS_Store
+Thumbs.db
+
+.env
